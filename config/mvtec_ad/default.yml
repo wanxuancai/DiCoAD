@@ -1,0 +1,63 @@
+# 跨平台保守训练基准 — warmup / 学习率 / 日志 / 评估等训练超参
+# 在 Mac (MPS) 与 NVIDIA RTX 4090 48G (CUDA) 上均可运行；设备由 train.py 自动识别
+# ⚠ DiT 架构 (depth/width/z_channels) 和 batch/epochs/eval_interval 由 train.py 覆盖
+diffusion:
+  model_type: 'dit'
+  num_classes: 15
+  target_channels: 3
+  z_channels: 128        # 从 768 降下来
+  depth: 4               # 从 16 降下来
+  width: 256             # 从 2048 降下来
+  num_sampling_steps: '10'  # 从 100 降下来
+  ema_decay: 0.999
+  learn_sigma: false
+  grad_checkpoint: false
+  patch_size: 1
+  channel_mult: [1,1,2,2]
+backbone:
+    model_type: efficientnet-b4
+    outblocks:
+      - 1
+      - 5
+      - 9
+      - 21
+    outstrides:
+      - 2
+      - 4
+      - 8
+      - 16
+    pretrained: true
+    stride: 16
+data:
+  batch_size: 1          # MacBook 内存有限，batch=1
+  category: bottle       # 改成你的类别
+  data_root: datasets/mvtec_ad
+  dataset_name: mvtec_ad
+  img_size: 256
+  multi_category: false
+  num_normal_samples: -1
+  num_workers: 0         # macOS 上多进程 DataLoader 可能有问题，先设 0
+  pin_memory: false      # MPS 不需要 pin_memory
+  train: true
+  transform_type: imagenet
+optimizer:
+  grad_clip: 1.0
+  init_lr: 0.000001
+  peak_lr: 0.00005
+  final_lr: 0.000005
+  num_epochs: 10         # 先跑 10 个 epoch 验证流程
+  optimizer_name: adamw
+  scheduler_type: warmup_cosine
+  warmup_epochs: 15          # 100 ep 的 ~15%，与常见的 40/300≈13% 比例一致
+  weight_decay: 0
+logging:
+  log_interval: 1        # 每步都打印，方便观察
+  save_interval: 10
+  save_images: false
+  save_dir: 'output/train/macbook_test'
+evaluation:
+  eval_interval: 5
+  eval_step: 3
+meta:
+  seed: 42
+  device: 'auto'         # 自动检测 CUDA / MPS / CPU，不用改

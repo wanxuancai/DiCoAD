@@ -1,0 +1,70 @@
+# ═══════════════════════════════════════════════════════════════
+# VisA 全 12 类训练配置 — DiT-gigant (1,224M)
+# ═══════════════════════════════════════════════════════════════
+# 对应 train.py: CONFIG = "config/visa/all.yml"
+# 数据集路径: datasets/visa/
+# 类别: candle, capsules, cashew, chewinggum, fryum, macaroni1,
+#        macaroni2, pcb1, pcb2, pcb3, pcb4, pipe_fryum
+# ═══════════════════════════════════════════════════════════════
+diffusion:
+  model_type: 'dit'
+  num_classes: 12  # ⚠ VisA = 12 类，不要误写成 15
+  target_channels: 3
+  z_channels: 768
+  depth: 16
+  width: 2048
+  num_sampling_steps: '100'
+  ema_decay: 0.999
+  learn_sigma: false
+  grad_checkpoint: false
+  patch_size: 1
+  channel_mult: [1,1,2,2]
+backbone:
+    model_type: efficientnet-b4
+    outblocks:
+      - 1
+      - 5
+      - 9
+      - 21
+    outstrides:
+      - 2
+      - 4
+      - 8
+      - 16
+    pretrained: true
+    stride: 16
+data:
+  # ⚠ macOS spawn 模式下 num_workers 必须为 0，否则训练启动时崩溃（RuntimeError: multiprocessing spawn）
+  # ⚠ 切换数据集时务必同步修改：data_root（路径）、dataset_name（visa_all / mvtec_ad_all）、num_classes（12 / 15）
+  batch_size: 8
+  category: all
+  data_root: datasets/visa
+  dataset_name: visa_all
+  img_size: 256
+  multi_category: false
+  num_normal_samples: -1
+  num_workers: 0
+  pin_memory: true
+  train: true
+  transform_type: imagenet
+optimizer:
+  grad_clip: 1.0
+  init_lr: 0.000001
+  peak_lr: 0.00005
+  final_lr: 0.000005
+  num_epochs: 300
+  optimizer_name: adamw
+  scheduler_type: warmup_cosine
+  warmup_epochs: 40
+  weight_decay: 0
+logging:
+  log_interval: 10
+  save_interval: 300
+  save_images: false
+  save_dir: 'output/train/exp_dit_gigant_visa/all'
+evaluation:
+  eval_interval: 50
+  eval_step: 3
+meta:
+  seed: 42
+  device: 'auto'
